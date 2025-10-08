@@ -1,5 +1,6 @@
 const express = require("express");
 const session = require("express-session");
+const cors = require("cors");
 
 const {
   verifyRegistrationResponse,
@@ -14,6 +15,14 @@ const { LocalStorage } = require("node-localstorage");
 const app = express();
 const MemoryStore = memoryStore(session);
 const localStorage = new LocalStorage("./db");
+
+app.use(cors({
+  origin: "*",
+  methods: ["GET", "POST", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+}));
+
+app.options("*", cors());
 
 app.use(express.json());
 app.use(express.static("./public/"));
@@ -32,12 +41,20 @@ app.use(
   })
 );
 
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*'); // Or '*' for all origins
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  next();
+});
+
 const port = 3000;
 //const rpID = "localhost";
-const rpID = "coherent-next-primate.ngrok-free.app"
-const origin = `http://${rpID}`;
-const rpName = "WebAuthn Tutorial";
-const expectedOrigin = `${origin}:${port}`;
+const rpID = "sgtlxnqd-5173.brs.devtunnels.ms"
+const origin = `https://${rpID}`;
+const rpName = "webauthn-poc";
+//const expectedOrigin = `${origin}:${port}`;
+const expectedOrigin = `${origin}`;
 
 app.post("/register", async (req, res) => {
   const uname = req.body.username;
@@ -81,7 +98,7 @@ app.post("/register/complete", async (req, res) => {
     response,
     expectedOrigin,
     expectedRPID: rpID,
-    requireUserVerification: false, //Enforce user verification by the authenticator
+    requireUserVerification: false,
     expectedChallenge: options.challenge,
   };
 
