@@ -12,9 +12,10 @@ import { startRegistration } from "@simplewebauthn/browser";
 import { useState } from "react";
 
 async function myfetch(url, payload) {
-    return await fetch(url, {
+    return await fetch("https://sgtlxnqd-3000.brs.devtunnels.ms" + url, {
         method: "POST",
         body: JSON.stringify(payload),
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
     }).then((res) => res.json());
 }
@@ -24,19 +25,35 @@ export default function WelcomePage() {
     const [message, setMessage] = useState("");
 
     const handleLogin = async () => {
+        try {
+            const isUserVerifying = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+            if (!isUserVerifying) {
+                setMessage("No biometric authenticator available.");
+                return;
+            }
 
-        const challenge = await myfetch("/register", { username: email });
-        let signedChallenge = await startRegistration(challenge).catch((error) => {
-            setMessage(error);
-            throw error;
-        });
+            if (!email) {
+                setMessage("Please enter your email.");
+                return;
+            }
 
-        const verification = await myfetch("/register/complete", signedChallenge);
+            setMessage("Starting authentication...");
+            const challenge = await myfetch("/register", { username: email });
+            console.log("Challenge from server:", challenge);
+            let signedChallenge = await startRegistration(challenge).catch((error) => {
+                setMessage(error);
+                throw error;
+            });
 
-        if (verification?.verified) {
-            setMessage("Success!");
-        } else {
-            setMessage(`<pre>${JSON.stringify(verification)}</pre>`);
+            const verification = await myfetch("/register/complete", signedChallenge);
+
+            if (verification?.verified) {
+                setMessage("Success!");
+            } else {
+                setMessage(`<pre>${JSON.stringify(verification)}</pre>`);
+            }
+        } catch (err: any) {
+            setMessage(err.message || "An unexpected error occurred.");
         }
     };
 
