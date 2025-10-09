@@ -1,5 +1,4 @@
-import { WebSocketServer } from "ws";
-
+const { WebSocketServer } = require("ws");
 const express = require("express");
 const session = require("express-session");
 const cors = require("cors");
@@ -224,13 +223,16 @@ app.post("/session", (req, res) => {
 });
 
 app.post("/webhook", (req, res) => {
-  const { sessionId, status, message } = req.body;
+  console.log("Body:", req.body);
+  const { sessionId, message } = req.body;
   const session = sessions.get(sessionId);
+  console.log("Session:", session);
   if (!session) return res.status(404).json({ error: "Invalid session" });
 
   session.done = true;
   if (session.ws && session.ws.readyState === 1) {
-    session.ws.send(JSON.stringify({ event: "done", status, message }));
+    console.log("WS:", message);
+    session.ws.send(JSON.stringify({ event: "done", message }));
   }
 
   res.json({ ok: true });
