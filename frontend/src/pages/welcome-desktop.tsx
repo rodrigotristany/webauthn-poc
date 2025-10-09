@@ -20,42 +20,75 @@ async function myfetch(url, payload) {
     }).then((res) => res.json());
 }
 
-export default function WelcomePage() {
+export default function WelcomeDesktop() {
     const [email, setEmail] = useState("");
-    const [message, setMessage] = useState("");
+    const [message, setMessage] = useState("navigator.userAgent: " + navigator.userAgent);
 
     const handleLogin = async () => {
         try {
-            const isUserVerifying = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-            if (!isUserVerifying) {
-                setMessage("No biometric authenticator available.");
-                return;
-            }
-
             if (!email) {
                 setMessage("Please enter your email.");
                 return;
             }
 
             setMessage("Starting authentication...");
-            const challenge = await myfetch("/register", { username: email });
-            console.log("Challenge from server:", challenge);
-            let signedChallenge = await startRegistration(challenge).catch((error) => {
-                setMessage(error);
-                throw error;
-            });
+            //const challenge = await myfetch("/register", { username: email });
+            openQRModal(email);
+            // console.log("Challenge from server:", challenge);
+            // let signedChallenge = await startRegistration(challenge).catch((error) => {
+            //     setMessage(error);
+            //     throw error;
+            // });
 
-            const verification = await myfetch("/register/complete", signedChallenge);
+            // const verification = await myfetch("/register/complete", signedChallenge);
 
-            if (verification?.verified) {
-                setMessage("Success!");
-            } else {
-                setMessage(`<pre>${JSON.stringify(verification)}</pre>`);
-            }
+            // if (verification?.verified) {
+            //     setMessage("Success!");
+            // } else {
+            //     setMessage(`<pre>${JSON.stringify(verification)}</pre>`);
+            // }
         } catch (err: any) {
             setMessage(err.message || "An unexpected error occurred.");
         }
     };
+
+    const openQRModal = (email) => {
+        const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(
+            "https://sgtlxnqd-5173.brs.devtunnels.ms/biometric?email=" + JSON.stringify(email)
+        )}&size=200x200`;
+
+        const modalContent = `
+            <div style="text-align: center;">
+                <h2>Scan this QR code with your mobile device</h2>
+                <img src="${qrCodeUrl}" alt="QR Code" />
+                <button id="closeModalBtn">Close</button>
+            </div>
+        `;
+
+        const modal = document.createElement("div");
+        modal.id = "qrModal";
+        modal.style.position = "fixed";
+        modal.style.top = "0";
+        modal.style.left = "0";
+        modal.style.width = "100%";
+        modal.style.height = "100%";
+        modal.style.backgroundColor = "rgba(0, 0, 0, 0.5)";
+        modal.style.display = "flex";
+        modal.style.justifyContent = "center";
+        modal.style.alignItems = "center";
+        modal.innerHTML = `
+      <div style="background: white; padding: 20px; border-radius: 8px; max-width: 300px; width: 90%;">
+        ${modalContent}
+      </div>
+    `;
+
+        document.body.appendChild(modal);
+
+        document.getElementById("closeModalBtn").onclick = () => {
+            document.body.removeChild(modal);
+            setMessage("");
+        };
+    }
 
     return (
         <Flex
@@ -74,7 +107,7 @@ export default function WelcomePage() {
             >
                 <VStack spacing={6}>
                     <Heading size="lg" textAlign="center">
-                        Welcome
+                        Welcome DESKTOP
                     </Heading>
 
                     <Text color={useColorModeValue("gray.600", "gray.300")} fontSize="md" textAlign="center">
@@ -93,9 +126,6 @@ export default function WelcomePage() {
                     <Flex w="full" gap={4} pt={2}>
                         <Button colorScheme="teal" flex={1} onClick={handleLogin}>
                             Login
-                        </Button>
-                        <Button variant="outline" colorScheme="teal" flex={1}>
-                            Register
                         </Button>
                     </Flex>
 
