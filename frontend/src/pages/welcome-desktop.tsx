@@ -9,10 +9,11 @@ import {
     useColorModeValue,
 } from "@chakra-ui/react";
 import { startRegistration } from "@simplewebauthn/browser";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { SERVER_BASE_URL, WS_URL } from "./config";
 
 async function myfetch(url, payload) {
-    return await fetch("https://sgtlxnqd-3000.brs.devtunnels.ms" + url, {
+    return await fetch(SERVER_BASE_URL + url, {
         method: "POST",
         body: JSON.stringify(payload),
         credentials: "include",
@@ -21,8 +22,31 @@ async function myfetch(url, payload) {
 }
 
 export default function WelcomeDesktop() {
+    const [sessionId, setSessionId] = useState();
+    const [done, setDone] = useState(false);
     const [email, setEmail] = useState("");
     const [message, setMessage] = useState("navigator.userAgent: " + navigator.userAgent);
+
+    useEffect(() => {
+        fetch(SERVER_BASE_URL + "/session", { method: "POST" })
+            .then(r => r.json())
+            .then(d => setSessionId(d.sessionId))
+            .catch(e => setMessage("Error creating session: " + e.message));
+    }, []);
+
+    useEffect(() => {
+        if (!sessionId) return;
+        const ws = new WebSocket(`${WS_URL}?sessionId=${sessionId}`);
+        ws.onmessage = e => {
+            const msg = JSON.parse(e.data);
+            if (msg.event === "done") {
+                setDone(true);
+                setMessage(msg.message || "Process completed.");
+                ws.close();
+            }
+        };
+        return () => ws.close();
+    }, [sessionId]);
 
     const handleLogin = async () => {
         try {
@@ -33,7 +57,7 @@ export default function WelcomeDesktop() {
 
             setMessage("Starting authentication...");
             //const challenge = await myfetch("/register", { username: email });
-            openQRModal(email);
+            openQRModal(email, sessionId);
             // console.log("Challenge from server:", challenge);
             // let signedChallenge = await startRegistration(challenge).catch((error) => {
             //     setMessage(error);
@@ -52,9 +76,9 @@ export default function WelcomeDesktop() {
         }
     };
 
-    const openQRModal = (email) => {
+    const openQRModal = (email, sessionId) => {
         const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(
-            "https://sgtlxnqd-5173.brs.devtunnels.ms/biometric?email=" + JSON.stringify(email)
+            "https://sgtlxnqd-5173.brs.devtunnels.ms/biometric?email=" + JSON.stringify(email) + "&sessionId=" + sessionId
         )}&size=200x200`;
 
         const modalContent = `
