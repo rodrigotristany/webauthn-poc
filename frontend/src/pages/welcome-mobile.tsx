@@ -10,19 +10,11 @@ import {
 } from "@chakra-ui/react";
 import { startRegistration } from "@simplewebauthn/browser";
 import { useState } from "react";
-
-async function myfetch(url, payload) {
-    return await fetch("https://sgtlxnqd-3000.brs.devtunnels.ms" + url, {
-        method: "POST",
-        body: JSON.stringify(payload),
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-    }).then((res) => res.json());
-}
+import { myfetch } from "./config";
 
 export default function WelcomeMobile() {
     const [email, setEmail] = useState("");
-    const [message, setMessage] = useState("navigator.userAgent: " + navigator.userAgent);
+    const [message, setMessage] = useState("");
 
     const handleLogin = async () => {
         try {

@@ -8,24 +8,14 @@ import {
     Text,
     useColorModeValue,
 } from "@chakra-ui/react";
-import { startRegistration } from "@simplewebauthn/browser";
 import { useEffect, useState } from "react";
 import { SERVER_BASE_URL, WS_URL } from "./config";
-
-async function myfetch(url, payload) {
-    return await fetch(SERVER_BASE_URL + url, {
-        method: "POST",
-        body: JSON.stringify(payload),
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-    }).then((res) => res.json());
-}
 
 export default function WelcomeDesktop() {
     const [sessionId, setSessionId] = useState();
     const [done, setDone] = useState(false);
     const [email, setEmail] = useState("");
-    const [message, setMessage] = useState("navigator.userAgent: " + navigator.userAgent);
+    const [message, setMessage] = useState("");
 
     useEffect(() => {
         fetch(SERVER_BASE_URL + "/session", { method: "POST" })
@@ -56,21 +46,7 @@ export default function WelcomeDesktop() {
             }
 
             setMessage("Starting authentication...");
-            //const challenge = await myfetch("/register", { username: email });
             openQRModal(email, sessionId);
-            // console.log("Challenge from server:", challenge);
-            // let signedChallenge = await startRegistration(challenge).catch((error) => {
-            //     setMessage(error);
-            //     throw error;
-            // });
-
-            // const verification = await myfetch("/register/complete", signedChallenge);
-
-            // if (verification?.verified) {
-            //     setMessage("Success!");
-            // } else {
-            //     setMessage(`<pre>${JSON.stringify(verification)}</pre>`);
-            // }
         } catch (err: any) {
             setMessage(err.message || "An unexpected error occurred.");
         }
@@ -78,7 +54,7 @@ export default function WelcomeDesktop() {
 
     const openQRModal = (email, sessionId) => {
         const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(
-            "https://sgtlxnqd-5173.brs.devtunnels.ms/biometric?email=" + JSON.stringify(email) + "&sessionId=" + sessionId
+            "https://sgtlxnqd-5173.brs.devtunnels.ms/biometric?email=" + email + "&sessionId=" + sessionId
         )}&size=200x200`;
 
         const modalContent = `
