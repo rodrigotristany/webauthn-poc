@@ -1,3 +1,5 @@
+import { WebSocketServer } from "ws";
+
 const express = require("express");
 const session = require("express-session");
 const cors = require("cors");
@@ -192,6 +194,44 @@ app.post("/login/complete", async (req, res) => {
   res.send({ verified });
 });
 
-app.listen(port, () => {
-  console.log(`🚀 Server ready on port ${port}`);
+const server = app.listen(port, () => {
+  console.log(`Server ready on port ${port}`);
+});
+
+const wss = new WebSocketServer({ server });
+const sessions = new Map();
+
+wss.on("connection", (ws, req) => {
+  const url = new URL(req.url, "http://dummy");
+  const sessionId = url.searchParams.get("sessionId");
+  if (!sessionId) {
+    ws.close();
+    return;
+  }
+
+  sessions.set(sessionId, { done: false, ws });
+  console.log("Browser connected for session:", sessionId);
+
+  ws.on("close", () => {
+    sessions.delete(sessionId);
+  });
+});
+
+app.post("/session", (req, res) => {
+  const id = Math.random().toString(36).substring(2);
+  sessions.set(id, { done: false, ws: null });
+  res.json({ sessionId: id });
+});
+
+app.post("/webhook", (req, res) => {
+  const { sessionId, status, message } = req.body;
+  const session = sessions.get(sessionId);
+  if (!session) return res.status(404).json({ error: "Invalid session" });
+
+  session.done = true;
+  if (session.ws && session.ws.readyState === 1) {
+    session.ws.send(JSON.stringify({ event: "done", status, message }));
+  }
+
+  res.json({ ok: true });
 });
