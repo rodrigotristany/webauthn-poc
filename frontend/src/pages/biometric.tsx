@@ -1,5 +1,5 @@
 import { Alert, AlertIcon, Box, Button, Flex, Heading, Text, VStack, useColorModeValue } from "@chakra-ui/react";
-import { startRegistration } from "@simplewebauthn/browser";
+import { startRegistration, platformAuthenticatorIsAvailable } from "@simplewebauthn/browser";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { myfetch } from "./config";
@@ -18,9 +18,15 @@ export default function Biometric() {
                 return;
             }
 
+            const isAvailable = await platformAuthenticatorIsAvailable();
+            if (!isAvailable) {
+                setMessage("Platform authenticator is not available.");
+                return;
+            }
+
             const challenge = await myfetch("/register", { username: email });
             console.log("Challenge from server:", challenge);
-            let signedChallenge = await startRegistration(challenge).catch((error) => {
+            let signedChallenge = await startRegistration({ optionsJSON: challenge }).catch((error) => {
                 setMessage(error);
                 throw error;
             });

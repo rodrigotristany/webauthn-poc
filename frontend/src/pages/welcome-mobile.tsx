@@ -32,7 +32,7 @@ export default function WelcomeMobile() {
             setMessage("Starting authentication...");
             const challenge = await myfetch("/register", { username: email });
             console.log("Challenge from server:", challenge);
-            let signedChallenge = await startRegistration(challenge).catch((error) => {
+            let signedChallenge = await startRegistration({ optionsJSON: challenge }).catch((error) => {
                 setMessage(error);
                 throw error;
             });
