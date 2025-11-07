@@ -66,7 +66,7 @@ app.post("/register", async (req, res) => {
     allowCredentials: {
 
     },
-    attestationType: "none",
+    attestationType: "direct",
     supportedAlgorithmIDs: [-7, -257],
     authenticatorSelection: {
       authenticatorAttachment: "platform",
@@ -76,7 +76,6 @@ app.post("/register", async (req, res) => {
       id: key.id,
       transports: key.transports,
     })),
-    attestation: "direct"
   };
   const options = await generateRegistrationOptions(opts);
 
@@ -92,7 +91,7 @@ app.post("/register/complete", async (req, res) => {
     response,
     expectedOrigin,
     expectedRPID: rpID,
-    requireUserVerification: false,
+    requireUserVerification: true,
     expectedChallenge: options.challenge,
   };
 
@@ -140,6 +139,7 @@ app.post("/login", async (req, res) => {
 
   const opts = {
     rpID,
+    userVerification: "required",
     allowCredentials: user?.passKeys.map((key) => ({
       id: key.id,
       transports: key.transports,
@@ -167,7 +167,7 @@ app.post("/login/complete", async (req, res) => {
     expectedOrigin,
     expectedRPID: rpID,
     authenticator: passKey,
-    requireUserVerification: false,
+    requireUserVerification: true,
     expectedChallenge: options.challenge,
   };
 
